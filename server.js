@@ -12,13 +12,20 @@ app.get("/", (req, res) => {
     res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-const con = new Client({
-    user: "postgres",
-    host: "localhost",
-    database: "world_recipes_db",      // Change to your database name
-    password: "819111",                // Change to your password
-    port: 5432,
-});
+// Fly.io injects DATABASE_URL automatically when a Postgres DB is attached.
+// Locally it falls back to the hardcoded values below.
+const con = process.env.DATABASE_URL
+    ? new Client({
+        connectionString: process.env.DATABASE_URL,
+        ssl: { rejectUnauthorized: false },   // required on Fly.io
+    })
+    : new Client({
+        user: "postgres",
+        host: "localhost",
+        database: "world_recipes_db",
+        password: "819111",
+        port: 5432,
+    });
 
 con.connect()
     .then(async () => {
@@ -40,6 +47,7 @@ con.connect()
     .catch((err) => {
         console.error("Database connection error:", err);
     });
+
 
 /* ==========================================
    GET ALL RECIPES
@@ -418,9 +426,9 @@ app.get("/recipes/:id/instructions", async (req, res) => {
     }
 
 });
+});
 
-app.listen(8000, () => {
-
-    console.log("Server is running on port 8000");
-
+const PORT = process.env.PORT || 8000;
+app.listen(PORT, () => {
+    console.log(`Server is running on port ${PORT}`);
 });
