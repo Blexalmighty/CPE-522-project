@@ -426,7 +426,6 @@ app.get("/recipes/:id/instructions", async (req, res) => {
     }
 
 });
-});
 
 const PORT = process.env.PORT || 8000;
 app.listen(PORT, () => {
