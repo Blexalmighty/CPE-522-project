@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World Recipes Explorer — CPE 522 IR System</title>
+  <meta name="description"
+    content="An Information Retrieval system of 50 world recipes from 50 countries, with search, browse, and precision/recall evaluation tools." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+
+  <!-- ========== HERO ========== -->
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow"> Information Retrieval System</p>
+      <h1>🌍 World Recipes Explorer</h1>
+      <p class="hero-sub">Browse and search 50 authentic dishes from 50 countries — backed by PostgreSQL, evaluated with
+        Precision &amp; Recall.</p>
+    </div>
+  </header>
+
+  <!-- ========== TAB NAV ========== -->
+  <nav class="tab-nav" role="tablist" aria-label="Main navigation">
+    <button class="tab-btn active" data-tab="browse" role="tab" id="tab-browse" aria-controls="panel-browse"
+      aria-selected="true">🗂 Browse</button>
+    <button class="tab-btn" data-tab="evaluate" role="tab" id="tab-evaluate" aria-controls="panel-evaluate"
+      aria-selected="false">📊 Search &amp; Evaluate</button>
+    <button class="tab-btn" data-tab="add" role="tab" id="tab-add" aria-controls="panel-add" aria-selected="false">➕ Add
+      Recipe</button>
+  </nav>
+
+  <main class="main-content">
+
+    <!-- ========== BROWSE TAB ========== -->
+    <section id="panel-browse" role="tabpanel" aria-labelledby="tab-browse" class="tab-panel active">
+      <div class="browse-shell">
+
+        <!-- Left: recipe list -->
+        <aside class="panel recipes-panel">
+          <div class="panel-header">
+            <h2>Recipes</h2>
+            <input id="searchInput" type="text" placeholder="Filter by name, country, region…"
+              aria-label="Filter recipes" />
+          </div>
+          <!-- Loading spinner -->
+          <div id="recipeLoading" class="loading-state">
+            <span class="spinner"></span>
+            <span>Loading recipes…</span>
+          </div>
+          <div id="recipeList" class="recipe-list" style="display:none;"></div>
+        </aside>
+
+        <!-- Right: detail + delete -->
+        <section class="panel detail-panel">
+          <div class="details-card">
+            <div class="details-top">
+              <div>
+                <p class="eyebrow">Selected recipe</p>
+                <h2 id="recipeTitle">Choose a recipe →</h2>
+              </div>
+              <button id="deleteButton" class="danger-btn" aria-label="Delete selected recipe">🗑 Delete</button>
+            </div>
+
+            <p id="recipeMeta" class="meta"></p>
+            <p id="recipeDescription" class="description"></p>
+
+            <div class="subsection">
+              <h3>Ingredients</h3>
+              <ul id="ingredientsList"></ul>
+            </div>
+
+            <div class="subsection">
+              <h3>Instructions</h3>
+              <ol id="instructionsList"></ol>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </section>
+
+    <!-- ========== EVALUATE TAB ========== -->
+    <section id="panel-evaluate" role="tabpanel" aria-labelledby="tab-evaluate" class="tab-panel" hidden>
+
+      <div class="eval-intro">
+        <h2>IR System Evaluation</h2>
+        <p>Enter a search query below. The system retrieves matching recipes using server-side SQL search. Mark each
+          result as <strong>Relevant</strong> or <strong>Not Relevant</strong> to compute live
+          <strong>Precision</strong>, <strong>Recall</strong>, and <strong>F1-score</strong> — the standard metrics for
+          evaluating Information Retrieval systems.
+        </p>
+      </div>
+
+      <!-- Metric definitions -->
+      <div class="metric-defs">
+        <div class="def-card">
+          <span class="def-icon">🎯</span>
+          <div>
+            <strong>Precision</strong>
+            <p>Of all retrieved results, how many were
+              relevant?<br><code>P = Relevant Retrieved / Total Retrieved</code></p>
+          </div>
+        </div>
+        <div class="def-card">
+          <span class="def-icon">🔍</span>
+          <div>
+            <strong>Recall</strong>
+            <p>Of all relevant records in the DB, how many were
+              retrieved?<br><code>R = Relevant Retrieved / Total Relevant in DB</code></p>
+          </div>
+        </div>
+        <div class="def-card">
+          <span class="def-icon">⚖️</span>
+          <div>
+            <strong>F1-Score</strong>
+            <p>Harmonic mean of Precision and Recall.<br><code>F1 = 2 × (P × R) / (P + R)</code></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search box -->
+      <div class="eval-search-row">
+        <input id="evalSearchInput" type="text" placeholder="Enter a search term (e.g. chicken, Italy, Easy, soup…)"
+          aria-label="IR evaluation search" />
+        <button id="evalSearchBtn" class="primary-btn">Search</button>
+      </div>
+
+      <!-- Relevance ground-truth input -->
+      <div class="relevance-ground">
+        <label for="totalRelevantInput">
+          📌 Total known relevant records in the database for this query:
+        </label>
+        <input id="totalRelevantInput" type="number" min="1" max="50" value="5"
+          aria-label="Total relevant documents in database" />
+        <span class="hint">Adjust this to reflect how many recipes in the DB are truly relevant to your query.</span>
+      </div>
+
+      <!-- Live metric cards -->
+      <div class="metrics-row" id="metricsRow">
+        <div class="metric-card" id="metricPrecision">
+          <div class="metric-label">Precision</div>
+          <div class="metric-value" id="precisionValue">—</div>
+          <div class="metric-sub" id="precisionSub">Mark results to compute</div>
+        </div>
+        <div class="metric-card" id="metricRecall">
+          <div class="metric-label">Recall</div>
+          <div class="metric-value" id="recallValue">—</div>
+          <div class="metric-sub" id="recallSub">Mark results to compute</div>
+        </div>
+        <div class="metric-card" id="metricF1">
+          <div class="metric-label">F1-Score</div>
+          <div class="metric-value" id="f1Value">—</div>
+          <div class="metric-sub" id="f1Sub">Mark results to compute</div>
+        </div>
+        <div class="metric-card secondary">
+          <div class="metric-label">Retrieved</div>
+          <div class="metric-value" id="retrievedValue">0</div>
+          <div class="metric-sub">Total results returned</div>
+        </div>
+      </div>
+
+      <!-- Results list -->
+      <div id="evalLoading" class="loading-state" style="display:none;">
+        <span class="spinner"></span>
+        <span>Searching…</span>
+      </div>
+      <div id="evalResults" class="eval-results-list"></div>
+
+      <!-- Summary / interpretation -->
+      <div id="evalSummary" class="eval-summary" style="display:none;">
+        <h3>📈 Evaluation Summary</h3>
+        <p id="evalSummaryText"></p>
+        <div id="evalBarChart" class="bar-chart"></div>
+      </div>
+
+    </section>
+
+    <!-- ========== ADD TAB ========== -->
+    <section id="panel-add" role="tabpanel" aria-labelledby="tab-add" class="tab-panel" hidden>
+      <div class="add-panel">
+        <form id="recipeForm" class="form-card">
+          <h2>Add a New Recipe</h2>
+          <p class="form-hint">Fill in the details below to insert a new record into the database.</p>
+          <div class="form-grid">
+            <label>
+              Name
+              <input name="name" id="f-name" required placeholder="e.g. Beef Wellington" />
+            </label>
+            <label>
+              Country
+              <input name="country" id="f-country" required placeholder="e.g. United Kingdom" />
+            </label>
+            <label>
+              Region
+              <input name="region" id="f-region" required placeholder="e.g. Western Europe" />
+            </label>
+            <label>
+              Category
+              <input name="category" id="f-category" required placeholder="e.g. Main Course" />
+            </label>
+            <label>
+              Prep time (min)
+              <input name="prep_time_min" id="f-prep" type="number" min="0" required placeholder="30" />
+            </label>
+            <label>
+              Cook time (min)
+              <input name="cook_time_min" id="f-cook" type="number" min="0" required placeholder="90" />
+            </label>
+            <label>
+              Servings
+              <input name="servings" id="f-servings" type="number" min="1" required placeholder="4" />
+            </label>
+            <label>
+              Difficulty
+              <select name="difficulty" id="f-difficulty" required>
+                <option value="">— Select —</option>
+                <option value="Easy">Easy</option>
+                <option value="Medium">Medium</option>
+                <option value="Hard">Hard</option>
+              </select>
+            </label>
+          </div>
+          <label class="full-label">
+            Description
+            <textarea name="description" id="f-description" rows="4"
+              placeholder="A brief description of the dish…"></textarea>
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="primary-btn" id="submitBtn">💾 Save Recipe</button>
+            <p id="formMessage" class="form-message" role="status"></p>
+          </div>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>CPE 522 · Information Storage &amp; Retrieval · World Recipes IR System &nbsp;|&nbsp; Powered by Node.js &amp;
+      PostgreSQL</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
